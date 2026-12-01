@@ -1,0 +1,25 @@
+# Puts the package on PyPI, so that `uvx healthsql` works. Started by hand: Actions, "Publish to PyPI", Run workflow.
+# No token is stored. PyPI trusts this workflow once the project's owner adds it as a trusted publisher on pypi.org
+# (project healthsql, owner declankra, repository healthsql, workflow pypi.yml, environment pypi).
+name: Publish to PyPI
+
+on:
+  workflow_dispatch:
+
+jobs:
+  pypi-publish:
+    name: upload release to PyPI
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write # mandatory for Trusted Publishing
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Build the package
+        run: pipx run build
+
+      - name: Publish package distributions to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1

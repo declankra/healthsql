@@ -300,5 +300,21 @@ class Connect(Case):
         self.assertIn("healthsql", out["use_it_over_mcp"]["any_other_mcp_client"]["mcpServers"])
 
 
+class Release(unittest.TestCase):
+    def test_every_file_names_the_same_version(self):
+        manifest = json.loads((HERE / "mcpb/manifest.json").read_text())
+        server = json.loads((HERE / "server.json").read_text())
+        package = server["packages"][0]
+        self.assertEqual(manifest["version"], health.VERSION)
+        self.assertEqual(server["version"], health.VERSION)
+        self.assertEqual(package["version"], health.VERSION)
+        self.assertIn("/v%s/" % health.VERSION, package["identifier"])
+        self.assertIn('version = "%s"' % health.VERSION, (HERE / "mcpb/pyproject.toml").read_text())
+
+    def test_the_bundle_names_the_tools_the_server_has(self):
+        manifest = json.loads((HERE / "mcpb/manifest.json").read_text())
+        self.assertEqual([t["name"] for t in manifest["tools"]], [t["name"] for t in health.MCP_TOOLS])
+
+
 if __name__ == "__main__":
     unittest.main()

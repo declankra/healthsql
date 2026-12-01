@@ -34,7 +34,7 @@ import zlib
 from datetime import date, datetime
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 APP_NAME = "HealthSQL"
 COMMAND = "healthsql"
 CONTAINER = "iCloud~dkbuilds~HealthSQL"  # the iPhone app's iCloud Drive folder
@@ -423,7 +423,8 @@ def problem(folder, feed, synced, files_read):
     if not synced and not files_read and not feed["unread_files"] and not feed["pending_files"]:
         return "The iPhone has not exported yet. Open %s on the iPhone and keep it open until the first export ends." % APP_NAME
     if feed["pending_files"]:
-        return "%d files from the iPhone are not in the database yet. Run `healthsql sync`." % feed["pending_files"]
+        return ("%d files from the iPhone are not in the database yet. Run `healthsql sync`, or ask again: each"
+                " answer reads more of them." % feed["pending_files"])
     if feed["unread_files"]:
         return "%d files are still downloading from iCloud Drive. Ask again in a minute." % feed["unread_files"]
     if feed.get("phone_errors"):  # the phone says what it could not export; without this an agent would trust a partial copy

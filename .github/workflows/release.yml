@@ -1,0 +1,72 @@
+# A version tag (v0.1.1) tests the command, builds the Claude Desktop bundle, makes the GitHub release,
+# and lists that version in the MCP registry. No secret is needed: the registry trusts this repository's
+# identity from GitHub (OIDC) for the name io.github.declankra/healthsql.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # make the release
+      id-token: write # sign in to the MCP registry
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.21
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Test
+        run: python3 -m unittest
+
+      - name: The tag is the version in the code
+        run: test "v$(python3 healthsql.py --version)" = "$GITHUB_REF_NAME"
+
+      - name: Build the Claude Desktop bundle
+        run: mcpb/build.sh dist/healthsql.mcpb
+
+      - name: Put the bundle's hash in server.json
+        run: |
+          sha="$(sha256sum dist/healthsql.mcpb | cut -d' ' -f1)"
+          jq --arg sha "$sha" '.packages[0].fileSha256 = $sha' server.json > server.tmp
+          mv server.tmp server.json
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Check server.json
+        run: ./mcp-publisher validate
+
+      - name: Make the release and attach the bundle
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --title "healthsql ${GITHUB_REF_NAME#v}" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/healthsql.mcpb --clobber
+
+      - name: List this version in the MCP registry
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

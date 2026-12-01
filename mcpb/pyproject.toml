@@ -1,0 +1,6 @@
+# Only for the Claude Desktop bundle: uv reads it to choose a Python. The package file is ../pyproject.toml.
+[project]
+name = "healthsql"
+version = "0.1.1"
+requires-python = ">=3.9"
+dependencies = []

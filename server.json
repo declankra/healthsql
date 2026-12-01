@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.declankra/healthsql",
+  "title": "HealthSQL",
+  "description": "Your whole Apple Health record as a local SQLite database. Read-only SQL, on your Mac.",
+  "repository": {
+    "url": "https://github.com/declankra/healthsql",
+    "source": "github"
+  },
+  "websiteUrl": "https://healthsql.app",
+  "version": "0.1.1",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/declankra/healthsql/releases/download/v0.1.1/healthsql.mcpb",
+      "version": "0.1.1",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

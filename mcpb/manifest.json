@@ -1,0 +1,47 @@
+{
+  "manifest_version": "0.4",
+  "name": "healthsql",
+  "display_name": "HealthSQL",
+  "version": "0.1.1",
+  "description": "Your whole Apple Health record as a local SQLite database that Claude queries with SQL.",
+  "long_description": "HealthSQL gives Claude your Apple Health record. The HealthSQL iPhone app copies every Health record to its own folder in your iCloud Drive. This extension reads that folder on your Mac, builds a local SQLite database, and gives Claude two read-only tools: one that says what the database holds, and one that takes a SQL query.\n\nDaily totals are Apple Health's own, so a watch, a phone and a ring do not count the same steps three times. Every answer says when the iPhone last synced. The extension makes no network requests.\n\nYou need the HealthSQL app on your iPhone, and this Mac signed in to the same Apple Account with iCloud Drive on. Setup and guides: https://healthsql.app",
+  "author": {
+    "name": "dkBuilds LLC",
+    "email": "contact@dkbuilds.co",
+    "url": "https://healthsql.app"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/declankra/healthsql"
+  },
+  "homepage": "https://healthsql.app",
+  "documentation": "https://healthsql.app/mcp",
+  "support": "https://healthsql.app/help",
+  "icon": "icon.png",
+  "server": {
+    "type": "uv",
+    "entry_point": "server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "server.py"]
+    }
+  },
+  "tools": [
+    {
+      "name": "health_overview",
+      "description": "What the Apple Health database holds: when the iPhone last synced, each view with its columns, example queries, and every metric with its unit and date range."
+    },
+    {
+      "name": "health_query",
+      "description": "One read-only SQL query on the Apple Health database. Rows come back as JSON."
+    }
+  ],
+  "compatibility": {
+    "platforms": ["darwin"],
+    "runtimes": {
+      "python": ">=3.9"
+    }
+  },
+  "keywords": ["apple health", "healthkit", "sqlite", "sql", "sleep", "heart rate", "workouts"],
+  "license": "MIT"
+}
