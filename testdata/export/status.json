@@ -1,0 +1,18 @@
+{
+  "app" : "1.0 (1)",
+  "characteristics" : {
+    "biologicalSex" : 0,
+    "bloodType" : 0,
+    "skinType" : 0,
+    "wheelchairUse" : 0
+  },
+  "errors" : {
+
+  },
+  "format" : 1,
+  "last_sync" : 1796077050.697,
+  "records" : 73,
+  "revision" : 1,
+  "timezone" : "America\/Los_Angeles",
+  "types" : 195
+}
