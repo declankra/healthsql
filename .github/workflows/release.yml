@@ -33,7 +33,7 @@ jobs:
       - name: Put the bundle's hash in server.json
         run: |
           sha="$(sha256sum dist/healthsql.mcpb | cut -d' ' -f1)"
-          jq --arg sha "$sha" '.packages[0].fileSha256 = $sha' server.json > server.tmp
+          jq --arg sha "$sha" '(.packages[] | select(.registryType == "mcpb")).fileSha256 = $sha' server.json > server.tmp
           mv server.tmp server.json
 
       - name: Install cosign

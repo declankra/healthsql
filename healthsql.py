@@ -34,7 +34,7 @@ import zlib
 from datetime import date, datetime
 from pathlib import Path
 
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 APP_NAME = "HealthSQL"
 COMMAND = "healthsql"
 CONTAINER = "iCloud~dkbuilds~HealthSQL"  # the iPhone app's iCloud Drive folder

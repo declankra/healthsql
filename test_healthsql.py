@@ -304,11 +304,18 @@ class Release(unittest.TestCase):
     def test_every_file_names_the_same_version(self):
         manifest = json.loads((HERE / "mcpb/manifest.json").read_text())
         server = json.loads((HERE / "server.json").read_text())
-        package = server["packages"][0]
+        packages = {p["registryType"]: p for p in server["packages"]}
         self.assertEqual(manifest["version"], health.VERSION)
         self.assertEqual(server["version"], health.VERSION)
-        self.assertEqual(package["version"], health.VERSION)
-        self.assertIn("/v%s/" % health.VERSION, package["identifier"])
+        self.assertEqual(set(packages), {"pypi", "mcpb"})
+        for package in packages.values():
+            self.assertEqual(package["version"], health.VERSION)
+        self.assertIn("/v%s/" % health.VERSION, packages["mcpb"]["identifier"])
+        pypi = packages["pypi"]
+        self.assertEqual(pypi["identifier"], "healthsql")
+        self.assertEqual(pypi["runtimeHint"], "uvx")
+        self.assertEqual(pypi["packageArguments"], [{"type": "positional", "value": "mcp", "isRequired": True}])
+        self.assertEqual(pypi["transport"]["type"], "stdio")
         self.assertIn('version = "%s"' % health.VERSION, (HERE / "mcpb/pyproject.toml").read_text())
 
     def test_the_bundle_names_the_tools_the_server_has(self):

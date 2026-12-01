@@ -27,14 +27,14 @@ This saves one file to `~/.local/bin/healthsql` and then starts `healthsql setup
 
 You can read the code before you use it. It is [`healthsql.py`](healthsql.py): one file, standard library only.
 
-With uv or pipx:
+Install the package from [PyPI](https://pypi.org/project/healthsql/) with uv or pipx:
 
 ```sh
-uv tool install git+https://github.com/declankra/healthsql
+uv tool install healthsql
 ```
 
 ```sh
-pipx install git+https://github.com/declankra/healthsql
+pipx install healthsql
 ```
 
 The computer must be signed in to the same Apple Account as the iPhone, with iCloud Drive on. The first build reads your whole history, so a record of millions of samples takes a few minutes.
@@ -59,7 +59,7 @@ For any other MCP client, add a stdio server whose command is the full path to `
 }
 ```
 
-HealthSQL is in the [MCP registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.declankra/healthsql) as `io.github.declankra/healthsql`.
+The [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.declankra%2Fhealthsql/versions/latest) lists HealthSQL as `io.github.declankra/healthsql`. Clients with uv can launch it with `uvx healthsql mcp`. [Glama lists the tools and their inputs](https://glama.ai/mcp/servers/declankra/healthsql).
 
 The server has two tools:
 
