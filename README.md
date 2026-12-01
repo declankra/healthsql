@@ -15,7 +15,7 @@ There is no server and no account. Your Apple Account is the only link between t
 
 Guides and the full reference are at [healthsql.app](https://healthsql.app).
 
-> **The iPhone app is with Apple for review.** Until it is in the App Store, you can try the command on the sample data in this repository: see [Try it without an iPhone](#try-it-without-an-iphone).
+> **The iPhone app is on the App Store:** [HealthSQL: AI Health Export](https://apps.apple.com/us/app/healthsql-ai-health-export/id6841215873). To try the command first, without an iPhone, use the sample data in this repository: see [Try it without an iPhone](#try-it-without-an-iphone).
 
 ## Install
 
