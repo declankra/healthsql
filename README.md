@@ -59,6 +59,8 @@ For any other MCP client, add a stdio server whose command is the full path to `
 }
 ```
 
+HealthSQL is in the [MCP registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.declankra/healthsql) as `io.github.declankra/healthsql`.
+
 The server has two tools:
 
 | Tool | What it does |
