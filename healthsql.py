@@ -34,7 +34,7 @@ import zlib
 from datetime import date, datetime
 from pathlib import Path
 
-VERSION = "0.1.2"
+VERSION = "0.1.3"
 APP_NAME = "HealthSQL"
 COMMAND = "healthsql"
 CONTAINER = "iCloud~dkbuilds~HealthSQL"  # the iPhone app's iCloud Drive folder
@@ -334,6 +334,16 @@ def lock_file(path):
         return None
 
 
+def phone_time(seconds):
+    """Read a Unix timestamp from status.json. Booleans also count as numbers in Python."""
+    if type(seconds) not in (int, float) or seconds <= 0:
+        return None
+    try:
+        return datetime.fromtimestamp(seconds).astimezone()
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
 def sync(folder=None, db_path=None, budget=None, progress=None):
     """Read the iPhone's files that are new or have grown into the database.
 
@@ -398,30 +408,35 @@ def sync(folder=None, db_path=None, budget=None, progress=None):
         phone = json.loads((folder / "status.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         phone = {}
-    synced = phone.get("last_sync")
+    if not isinstance(phone, dict):
+        phone = {}
+    synced = phone_time(phone.get("last_sync"))
+    since = phone_time(phone.get("limited_since"))
+    errors = phone.get("errors", {})
+    records = phone.get("records", 0)
+    if (not isinstance(errors, dict) or ("limited_since" in phone and since is None)
+            or type(records) is not int or records < 0):
+        synced = None  # malformed status cannot confirm a complete export
     feed = {
-        "phone_synced": datetime.fromtimestamp(synced).astimezone().isoformat(timespec="seconds") if synced else None,
+        "phone_synced": synced.isoformat(timespec="seconds") if synced else None,
         "pending_files": pending,
         "unread_files": unread,
-        "phone_errors": phone.get("errors") or {},
+        "phone_errors": errors if isinstance(errors, dict) else {},
     }
-    if phone.get("limited_since"):  # the person shares only part of their history with the app
-        since = date.fromtimestamp(phone["limited_since"]).isoformat()
-        feed["record_starts"] = since
+    if since:  # the person shares only part of their history with the app
+        feed["record_starts"] = since.date().isoformat()
         feed["partial_record"] = ("The iPhone shares Health data only from %s on, so older records are not here. To share"
-                                  " all of it: on the iPhone, Settings, Health, Data Access & Devices, %s." % (since, APP_NAME))
-    feed["problem"] = problem(folder, feed, synced, files_read)
+                                  " all of it: on the iPhone, Settings, Health, Data Access & Devices, %s." % (feed["record_starts"], APP_NAME))
+    feed["problem"] = problem(folder, feed, synced.timestamp() if synced else None, files_read, records)
     return feed
 
 
-def problem(folder, feed, synced, files_read):
+def problem(folder, feed, synced, files_read, phone_records=0):
     """What is wrong with the feed, and the one act that clears it. None when all is well."""
     if not folder.is_dir():
         return ("No export folder at %s. Install %s on the iPhone, open it and allow Health access. This computer"
                 " must be signed in to the same Apple Account, with iCloud Drive on; the folder then appears by"
                 " itself, in about a minute." % (folder, APP_NAME))
-    if not synced and not files_read and not feed["unread_files"] and not feed["pending_files"]:
-        return "The iPhone has not exported yet. Open %s on the iPhone and keep it open until the first export ends." % APP_NAME
     if feed["pending_files"]:
         return ("%d files from the iPhone are not in the database yet. Run `healthsql sync`, or ask again: each"
                 " answer reads more of them." % feed["pending_files"])
@@ -431,7 +446,14 @@ def problem(folder, feed, synced, files_read):
         said = "; ".join("%s: %s" % (k, str(v)[:160]) for k, v in list(feed["phone_errors"].items())[:3])
         return ("The iPhone's last export had errors (%s). Open %s on the iPhone to run it again. If the error stays,"
                 " write to %s." % (said, APP_NAME, FEEDBACK))
-    if synced and time.time() - synced > FEED_QUIET_DAYS * 86400:
+    if not synced:  # the iPhone writes chunks before it finishes the first export
+        if not files_read:
+            return "The iPhone has not exported yet. Open %s on the iPhone and keep it open until the first export ends." % APP_NAME
+        return ("The export may be incomplete. Keep %s open on your unlocked iPhone until Last sync shows a time,"
+                " then run `%s status` again." % (APP_NAME, COMMAND))
+    if phone_records and not files_read:  # iCloud can deliver status.json first
+        return "Waiting for the iPhone’s records from iCloud Drive. Run `%s status` again in a minute." % COMMAND
+    if time.time() - synced > FEED_QUIET_DAYS * 86400:
         return ("The iPhone last synced %d days ago. Open %s on the iPhone; it can only read Health while the"
                 " phone is unlocked." % ((time.time() - synced) // 86400, APP_NAME))
     return None

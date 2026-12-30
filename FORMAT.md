@@ -5,6 +5,8 @@ The iPhone app writes to its iCloud Drive folder, `Documents/`:
 - `v1/<day>-<number>.jsonl.deflate`: JSON lines, raw deflate (`zlib.decompress(data, -15)`). A day's file grows during the day; an earlier day's file never changes. Read the files in name order.
 - `status.json`: the phone's last sync (`last_sync`, Unix seconds), record count, time zone, errors by type, and Health characteristics. `limited_since` (Unix seconds) is present when the person shares only part of their history with the app (iOS 27, "Past 30 Days"); a reader must then say that the record is partial.
 
+Chunks can arrive before the first export finishes. A reader can import them as they arrive. Until `status.json` has a valid `last_sync`, the Mac cannot confirm a completed export. If a read fails, `errors` describes the failure and `last_sync` keeps the previous successful time or is absent if no export has finished yet.
+
 A reader keeps one row per `id`. Reading a file twice changes nothing.
 
 ## Lines

@@ -187,6 +187,75 @@ class Feed(Case):
         self.assertTrue(out["ok"])
         self.assertIsNone(out["problem"])
         self.assertEqual(out["records"], 1)
+        self.assertEqual(out["days"], 0)  # a valid export need not contain daily totals
+
+    def test_records_can_arrive_before_the_first_export_finishes(self):
+        self.write([quantity("StepCount", 10, "count", MIDNIGHT, MIDNIGHT + 60)])
+        (self.folder / "status.json").rename(self.folder / "waiting")
+        out = health.status()
+        self.assertFalse(out["ok"])
+        self.assertIsNone(out["phone_synced"])
+        self.assertIn("Last sync", out["problem"])
+        self.assertFalse(health.setup(wait=0)["ok"])
+        self.assertEqual(health.overview()["problem"], out["problem"])
+        sample = health.run_sql("SELECT value FROM samples")
+        self.assertEqual(sample["rows"], [{"value": 10.0}])
+        self.assertEqual(sample["problem"], out["problem"])
+
+        self.write([day_range("StepCount", 0), total("StepCount", 0, sum=10, u="count")])
+        out = health.status()
+        self.assertTrue(out["ok"])
+        self.assertIsNotNone(out["phone_synced"])
+        self.assertEqual((out["records"], out["days"]), (1, 1))
+        self.assertEqual(self.rows("SELECT steps FROM daily"), [{"steps": 10.0}])
+        self.assertNotIn("problem", health.run_sql("SELECT 1"))
+
+    def test_an_unusable_status_file_cannot_confirm_a_sync(self):
+        self.write([quantity("StepCount", 10, "count", MIDNIGHT, MIDNIGHT + 60)])
+        path = self.folder / "status.json"
+        bad_times = [None, False, True, 0, -1, [], {}, "abc", float("nan"), float("inf"), 10**40]
+        bad_files = ["{", "null", "[]", "{}"] + [json.dumps({"last_sync": t}) for t in bad_times]
+        bad_files += [json.dumps({"last_sync": time.time(), "errors": ["broken"]}),
+                      json.dumps({"last_sync": time.time(), "records": "broken"}),
+                      json.dumps({"last_sync": time.time(), "limited_since": "broken"})]
+        for data in bad_files:
+            with self.subTest(data=data):
+                path.write_text(data)
+                out = health.status()
+                self.assertFalse(out["ok"])
+                self.assertIsNone(out["phone_synced"])
+                self.assertEqual(out["records"], 1)
+
+    def test_a_late_status_file_clears_the_warning_without_new_chunks(self):
+        self.write([quantity("StepCount", 10, "count", MIDNIGHT, MIDNIGHT + 60)])
+        status = self.folder / "status.json"
+        waiting = status.rename(self.folder / "waiting")
+        status.mkdir()  # the path exists but cannot be read as a file
+        self.assertFalse(health.status()["ok"])
+        status.rename(self.folder / "unreadable")
+        waiting.rename(status)
+        self.assertTrue(health.setup(wait=0)["ok"])
+        self.assertEqual(health.status()["records"], 1)
+
+    def test_status_can_arrive_before_the_records_it_announces(self):
+        self.folder.mkdir()
+        status = self.folder / "status.json"
+        status.write_text(json.dumps({"last_sync": time.time(), "records": 0}))
+        self.assertTrue(health.status()["ok"])  # Health really can have no records to share
+        status.write_text(json.dumps({"last_sync": time.time(), "records": 73}))
+        self.assertFalse(health.status()["ok"])
+        self.assertIn("iCloud Drive", health.setup(wait=0)["problem"])
+        shutil.copytree(HERE / "testdata/export/v1", self.folder / "v1")
+        out = health.status()
+        self.assertTrue(out["ok"])
+        self.assertGreater(out["records"], 0)
+
+    def test_specific_problems_take_priority_over_the_missing_sync_time(self):
+        (self.folder / "v1").mkdir(parents=True)
+        (self.folder / "status.json").write_text(json.dumps({"errors": {"days": "Could not read totals"}}))
+        self.assertIn("Could not read totals", health.status()["problem"])
+        (self.folder / "v1" / ".waiting.icloud").touch()
+        self.assertIn("downloading", health.status()["problem"])
 
     def test_a_phone_that_went_quiet_is_named_in_every_answer(self):
         self.write([quantity("StepCount", 10, "count", MIDNIGHT, MIDNIGHT + 60)], synced=time.time() - 5 * 86400)

@@ -8,13 +8,13 @@
     "source": "github"
   },
   "websiteUrl": "https://healthsql.app",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "healthsql",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "runtimeHint": "uvx",
       "packageArguments": [
         {
@@ -29,8 +29,8 @@
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/declankra/healthsql/releases/download/v0.1.2/healthsql.mcpb",
-      "version": "0.1.2",
+      "identifier": "https://github.com/declankra/healthsql/releases/download/v0.1.3/healthsql.mcpb",
+      "version": "0.1.3",
       "transport": {
         "type": "stdio"
       }
